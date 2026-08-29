@@ -5,11 +5,12 @@ reshape the pipeline. Corners are normalized to the camera frame, so the same
 profile stays valid if the camera is later run at 4K, and several profiles can
 coexist when more than one monitor is calibrated.
 
-The perspective correction itself is deliberately not implemented yet.
+The transform that uses this data lives in ``calibration.rectify``.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 
 from screenspy.imaging.geometry import NormalizedPoint, Quad, Size
@@ -24,6 +25,16 @@ class ScreenProfile:
     output_size: Size | None = None
     """Pixel size of the corrected image; ``None`` means derive it from the
     captured frame so resolution is never hard-coded."""
+
+    @classmethod
+    def from_points(
+        cls,
+        name: str,
+        points: Iterable[NormalizedPoint],
+        output_size: Size | None = None,
+    ) -> ScreenProfile:
+        """Build a profile from four corners clicked in any order."""
+        return cls(name=name, corners=Quad.from_points(points), output_size=output_size)
 
     def to_dict(self) -> dict:
         return {

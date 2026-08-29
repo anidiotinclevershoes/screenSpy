@@ -56,6 +56,22 @@ def test_resume_returns_to_live_preview(app):
     assert app.status.get().startswith("live")
 
 
+def test_calibration_is_offered_only_once_a_frame_is_frozen(app):
+    assert str(app.calibrate_button["state"]) == "disabled"
+    app.start()
+    app.capture()
+    assert str(app.calibrate_button["state"]) == "normal"
+
+
+def test_calibrating_from_the_preview_uses_the_frozen_full_resolution_frame(app):
+    app.start()
+    app.capture()
+    window = app.calibrate()
+    assert window is not None
+    assert window.frame is app.captured_frame
+    window.root.destroy()
+
+
 def test_preview_image_is_downscaled_but_the_still_is_not(app):
     from screenspy.ui.preview import frame_to_photo
 

@@ -7,10 +7,11 @@ text on your clipboard.
 
 Everything happens on your machine. No cloud, no account, no capture history.
 
-**Status: foundation.** The camera half of the pipeline works today: discover
-webcams, open one at 1080p, preview it live, and freeze a full-resolution
-still. Calibration, region selection, OCR and clipboard output are defined
-boundaries with no implementation yet — see `docs/V1_SCOPE.md`.
+**Status: early.** Working today: discover webcams, open one at 1080p, preview
+it live, freeze a full-resolution still, mark the monitor's four corners on
+that still, and get back a flat, front-on image of the screen. Region
+selection, OCR and clipboard output are defined boundaries with no
+implementation yet — see `docs/V1_SCOPE.md`.
 
 ## Requirements
 
@@ -33,7 +34,7 @@ On Linux/macOS use `.venv/bin/pip` instead.
 
 ```bash
 screenspy devices                          # which webcams respond, and at what resolution
-screenspy preview                          # live preview window with a "Capture still" button
+screenspy preview                          # live preview; capture a still, then calibrate the screen
 screenspy capture --output still.png       # one full-resolution still, no UI
 screenspy --synthetic preview              # generated test pattern; no webcam required
 ```
@@ -41,6 +42,12 @@ screenspy --synthetic preview              # generated test pattern; no webcam r
 Useful options: `--device 1` (pick a camera), `--resolution 1280x720`,
 `--backend dshow|msmf` (Windows capture backend), `--strict-resolution` (fail
 instead of accepting a mode the camera substituted).
+
+In the preview window, "Capture still" freezes the frame and "Calibrate
+screen..." lets you click the monitor's four corners in any order; the
+perspective-corrected screen appears below. The corners are stored as fractions
+of the frame, so the same calibration works on a higher-resolution frame of the
+same view.
 
 Nothing is written to disk unless you ask for it (`capture --output`, or
 "Save still..." in the preview window).
