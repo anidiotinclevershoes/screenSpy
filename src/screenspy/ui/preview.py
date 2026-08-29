@@ -1,8 +1,8 @@
 """Live preview window with a freeze/capture button.
 
 Its one job is to let a human confirm the camera is aimed at the monitor and
-then hand a full-resolution still to the next pipeline stage. The preview is
-downscaled to fit the window; the captured frame never is.
+then hand a full-resolution still to the next pipeline stage: calibration. The
+preview is downscaled to fit the window; the captured frame never is.
 """
 
 from __future__ import annotations
@@ -10,15 +10,20 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import filedialog, messagebox, ttk
+from typing import TYPE_CHECKING
 
 import cv2
 from PIL import Image, ImageTk
 
+from screenspy.calibration.screen_profile import ScreenProfile
 from screenspy.camera.capture import Camera, capture_still
 from screenspy.errors import CameraError, ScreenSpyError
 from screenspy.imaging.frame import Frame
 from screenspy.imaging.geometry import Size
 from screenspy.imaging.transform import fit_preview
+
+if TYPE_CHECKING:
+    from screenspy.ui.calibrate import CalibrationWindow
 
 PREVIEW_INTERVAL_MS = 33
 DEFAULT_PREVIEW_BOUNDS = Size(960, 540)
@@ -44,6 +49,8 @@ class PreviewApp:
         self.on_capture = on_capture
         self.preview_bounds = preview_bounds
         self.captured_frame: Frame | None = None
+        self.screen_profile: ScreenProfile | None = None
+        self.rectified_frame: Frame | None = None
         self._photo: ImageTk.PhotoImage | None = None
         self._frozen = False
         self._after_id: str | None = None
@@ -69,6 +76,10 @@ class PreviewApp:
             controls, text="Save still...", command=self.save_still, state="disabled"
         )
         self.save_button.pack(side="left")
+        self.calibrate_button = ttk.Button(
+            controls, text="Calibrate screen...", command=self.calibrate, state="disabled"
+        )
+        self.calibrate_button.pack(side="left", padx=6)
 
         self.status = tk.StringVar(value="starting camera...")
         ttk.Label(self.root, textvariable=self.status).pack(fill="x", padx=8, pady=(4, 8))
@@ -107,6 +118,7 @@ class PreviewApp:
         self._show(frame)
         self.resume_button.configure(state="normal")
         self.save_button.configure(state="normal")
+        self.calibrate_button.configure(state="normal")
         self._set_status(f"frozen - captured {frame.size} from {frame.source_id}")
         if self.on_capture is not None:
             self.on_capture(frame)
@@ -119,6 +131,24 @@ class PreviewApp:
         self.resume_button.configure(state="disabled")
         self._set_status(f"live - {self.camera.profile.label} at {self.camera.resolution}")
         self._tick()
+
+    def calibrate(self) -> CalibrationWindow | None:
+        """Open corner picking on the frozen frame; the still itself is unchanged."""
+        if self.captured_frame is None:
+            return None
+        from screenspy.ui.calibrate import CalibrationWindow
+
+        window = CalibrationWindow(
+            self.captured_frame,
+            master=tk.Toplevel(self.root),
+            on_calibrated=self._on_calibrated,
+        )
+        return window
+
+    def _on_calibrated(self, profile: ScreenProfile, rectified: Frame) -> None:
+        self.screen_profile = profile
+        self.rectified_frame = rectified
+        self._set_status(f"calibrated - flat screen image is {rectified.size}")
 
     def save_still(self) -> str | None:
         """Write the frozen frame to disk. Nothing is saved unless asked."""

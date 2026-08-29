@@ -8,7 +8,7 @@ copy text to clipboard.
 Assumptions V1 is allowed to make: Windows, one 1080p webcam, one monitor in
 view of that camera, everything local.
 
-## Built (this workstream)
+## Built
 
 - Webcam discovery by index probing, with resolution reported per device.
 - `CameraProfile` capture configuration: resolution request, MJPG fourcc,
@@ -17,6 +17,10 @@ view of that camera, everything local.
   when it is absent, busy, or silent.
 - Live preview window with freeze, resume and optional save.
 - Full-resolution still capture exposed as a `Frame` to the next stage.
+- Manual four-corner monitor calibration on the frozen frame, stored as a
+  normalized `ScreenProfile`, with clear rejection of degenerate selections.
+- Perspective correction producing a flat, front-on screen image at the
+  frame's native detail.
 - Synthetic camera and generated-video tests so all of the above runs without
   hardware.
 
@@ -24,8 +28,6 @@ view of that camera, everything local.
 
 | Stage | State |
 | --- | --- |
-| Screen calibration (mark the monitor corners) | `ScreenProfile` data model only |
-| Perspective correction | not started |
 | Region selection UI | protocol + trivial selectors |
 | OCR engine (local, e.g. Tesseract/WinRT OCR) | provider seam only |
 | Text clean-up | whitespace normalization only |

@@ -45,11 +45,23 @@ end before the interesting parts exist.
 Everything downstream depends on the `Camera` protocol (`open`, `read`,
 `close`, `resolution`, `is_open`), never on OpenCV.
 
-### `calibration/` — data now, maths later
+### `calibration/` — where the screen is, and how to flatten it
 
 `ScreenProfile` = a name, four normalized corners (`Quad`), and an optional
 output size (`None` means "derive it from the frame"). Serializable, so
-profiles can be saved later. The perspective transform is intentionally absent.
+profiles can be saved later.
+
+`rectify(frame, profile)` resolves those normalized corners against the frame's
+actual size, then runs `cv2.getPerspectiveTransform` /`cv2.warpPerspective` and
+returns a derived `Frame` holding the flat, front-on screen. Because the
+corners are normalized, one calibration rectifies a 1080p and a 4K view of the
+same scene; only the output pixel count changes. Each output edge is sized from
+the longer of the two source edges it came from, so detail on the near side of
+the screen is not thrown away.
+
+`Quad` rejects selections that do not describe a monitor — coincident corners,
+collinear points, self-crossing or non-convex order, near-zero area — with a
+plain-English `ImageError` rather than a silently warped image.
 
 ### `selection/`, `ocr/`, `textproc/`, `output/`
 
@@ -67,7 +79,12 @@ missing engine can never look like a blank screen.
 
 `PreviewApp` (Tk) drives one camera: live preview, freeze, resume, optional
 save. On freeze it stores the full-resolution `Frame` and calls `on_capture` —
-that callback is the hand-off point for the calibration/selection stage.
+that callback is the hand-off point for the selection stage.
+
+"Calibrate screen…" opens `CalibrationWindow` on the frozen frame. Four clicks
+in any order become a `ScreenProfile`; the clicks land on a downscaled view but
+are stored normalized, so the rectified image is computed from the native-
+resolution still. The flattened screen appears beneath the frame.
 
 The CLI is three verbs: `devices`, `preview`, `capture`.
 
