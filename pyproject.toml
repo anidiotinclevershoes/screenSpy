@@ -28,6 +28,7 @@ where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-m 'not hardware'"
 markers = [
     "hardware: requires a physically connected webcam; excluded from the default run",

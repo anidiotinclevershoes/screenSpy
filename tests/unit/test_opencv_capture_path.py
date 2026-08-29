@@ -8,7 +8,7 @@ frame buffers, and the fact that resolution is measured from decoded pixels.
 import cv2
 import pytest
 
-from screenspy.camera.capture import OpenCVCamera, capture_still
+from screenspy.camera.capture import OpenCVCamera, capture_still, fourcc_code
 from screenspy.camera.profile import CameraProfile, ResolutionOutcome
 from screenspy.camera.synthetic import render_test_pattern
 from screenspy.errors import CameraOpenError
@@ -19,9 +19,7 @@ from screenspy.imaging.geometry import Size
 def video_file(tmp_path):
     def make(size: Size, frames: int = 12) -> str:
         path = tmp_path / f"clip_{size.width}x{size.height}.avi"
-        writer = cv2.VideoWriter(
-            str(path), cv2.VideoWriter_fourcc(*"MJPG"), 30.0, (size.width, size.height)
-        )
+        writer = cv2.VideoWriter(str(path), fourcc_code("MJPG"), 30.0, (size.width, size.height))
         assert writer.isOpened(), "OpenCV could not create an MJPG writer"
         for tick in range(frames):
             writer.write(render_test_pattern(size, tick))

@@ -56,6 +56,12 @@ def _default_capture_factory(index: int, backend_flag: int) -> VideoCaptureLike:
     return cv2.VideoCapture(index, backend_flag)
 
 
+def fourcc_code(fourcc: str) -> int:
+    """Encode a fourcc string. The helper moved onto ``VideoWriter`` in OpenCV 5."""
+    encode = getattr(cv2, "VideoWriter_fourcc", None) or cv2.VideoWriter.fourcc
+    return int(encode(*fourcc))
+
+
 class OpenCVCamera:
     """A single webcam, opened through OpenCV.
 
@@ -120,7 +126,7 @@ class OpenCVCamera:
     def _configure(self, capture: VideoCaptureLike) -> None:
         profile = self._profile
         if profile.fourcc:
-            capture.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*profile.fourcc))
+            capture.set(cv2.CAP_PROP_FOURCC, fourcc_code(profile.fourcc))
         if profile.requested_resolution is not None:
             capture.set(cv2.CAP_PROP_FRAME_WIDTH, profile.requested_resolution.width)
             capture.set(cv2.CAP_PROP_FRAME_HEIGHT, profile.requested_resolution.height)
